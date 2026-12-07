@@ -107,7 +107,7 @@ function section(L,d){
     rb+='</div>';
   });
   h+=det('readings',u.readings+(d.readings.length?` <span class="small">(${d.readings.length})</span>`:''),rb);
-  h+=det('commentary',u.commentary,`<p class="text"${k('com')}>${tx(E?d.com_en:d.com_ar)}</p>`);
+  h+=det('commentary',u.commentary,`<p class="text"${k('com')}>${tx(E?d.com_en:d.com_ar)}</p>`+((E?d.take_en:d.take_ar)?`<h4 class="takeh">${esc((E?'What this means for me today':'ماذا يعني هذا لي اليوم'))}</h4><p class="text take"${k('take')}><strong>${esc(E?d.take_en:d.take_ar)}</strong></p>`:''));
   if(d.notes.length) h+=det('notes',u.notes,`<ol class="notes">${d.notes.map((n,j)=>`<li${k('n'+j)}>${tx(E?n.en:n.ar)}</li>`).join('')}</ol>`);
   if(d.saints.length){
     let sb='';
@@ -662,7 +662,7 @@ const TTS=(function(){
         s.parts.forEach((p,j)=>add('s'+i+'p'+j,((E?p.lab_en:p.lab_ar)?(E?p.lab_en+'. ':p.lab_ar+': '):'')+(E?p.en:p.ar)))})};
     const head=()=>{ add('hd',(E?d.head_en:d.head_ar)+'.'); if(d.star) add('star',E?d.star_en:d.star_ar); if(E?d.week_en:d.week_ar) add('week',E?d.week_en:d.week_ar) };
     const rd=(withText)=>d.readings.forEach((r,i)=>{ add('r'+i+'h',heading(E?r.h_en:r.h_ar,E)); if(withText&&r.official) add('r'+i+'t',E?r.en:r.ar); else if(withText) add('r'+i+'s',E?r.note_en:r.note_ar) });
-    const com=()=>add('com',u.commentary+(E?'. ':': ')+(E?d.com_en:d.com_ar));
+    const com=()=>{ add('com',u.commentary+(E?'. ':': ')+(E?d.com_en:d.com_ar)); if(E?d.take_en:d.take_ar) add('take',(E?'What this means for me today':'ماذا يعني هذا لي اليوم')+(E?'. ':': ')+(E?d.take_en:d.take_ar)) };
     if(sc==='all'){
       head(); saints(); rd(true); com();
       if(d.notes.length){ add('n0',u.notes+'.'); d.notes.forEach((n,j)=>add('n'+j,E?n.en:n.ar)) }

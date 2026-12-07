@@ -273,3 +273,8 @@ body:not(.mv):not(.pv):not(.bv) .datenav .arrow{min-width:44px;padding:0 10px 4p
 
 /* per-reading "who speaks to whom" lines before the commentary */
 .text[data-k$=":com"]{white-space:pre-line}
+
+/* teen commentary (7 Dec 2026): takeaway heading (italic) + bold line */
+.takeh{font-family:var(--sans,inherit);font-size:.85em;font-weight:600;font-style:italic;color:var(--red);margin:.9em 0 .2em}
+.arsec .takeh{font-family:var(--ar);text-align:right}
+.text.take{margin-top:0}
