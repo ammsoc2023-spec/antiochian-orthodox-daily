@@ -149,7 +149,7 @@ async function show(iso,opts){
   let h=notice?`<p class="note">${esc(notice)}</p>`:'';
   langs.forEach((L,i)=>{ if(i) h+='<div class="lang-div ar" dir="rtl" lang="ar">الترجمة العربية</div>'; h+=section(L,d)});
   h+=iconBlock(ic,iso);
-  m.innerHTML=h; m.dataset.date=iso;
+  m.innerHTML=h; m.dataset.date=iso; mountShare(m,d);
   m.querySelectorAll('details').forEach(x=>x.addEventListener('toggle',()=>{ if(x.dataset.prog) return; open[x.dataset.sec]=x.open;LS.set('open',open)}));
   m.querySelectorAll('.speak').forEach(b=>b.addEventListener('click',()=>TTS.fromDay()));
   TTS.refreshDay();
@@ -850,6 +850,59 @@ const Updater=(function(){
 })();
 window.AOD_UPD=Updater;
 
+/* ---------- share this day (button at the bottom of each day) ---------- */
+let shareDay=null;
+const SHARE={
+  en:{app:'Antiochian Orthodox Daily',btn:'Share this day',comm:'Commemorations',rd:'Readings',more:n=>`and ${n} more`,copied:'Link copied',fail:'Could not copy the link'},
+  ar:{app:'Antiochian Orthodox Daily',btn:'شارك هذا اليوم',comm:'التذكارات',rd:'القراءات',more:n=>`و${n} غيرها`,copied:'تم نسخ الرابط',fail:'تعذّر نسخ الرابط'}
+};
+const SHARE_ICON='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const shareLangs=()=>lang==='both'?['en','ar']:lang==='ar'?['ar']:['en'];
+function shareUrl(iso){ const u=new URL(location.href); u.search=''; u.hash=''; u.searchParams.set('d',iso); return u.toString()+'#'+iso }
+function shareRef(h){ return String(h||'').replace(/\s+/g,' ').trim() }
+function shareText(d,L){
+  const S=SHARE[L], lines=[S.app, L==='en'?d.head_en:d.head_ar];
+  const names=(d.items||[]).map(it=>L==='en'?(it.en||it.ar):it.ar).filter(Boolean).slice(0,3);
+  if(names.length) lines.push(S.comm+': '+names.join(L==='ar'?'؛ ':'; '));
+  const refs=[]; (d.readings||[]).forEach(r=>{const x=shareRef(L==='en'?r.h_en:r.h_ar); if(x&&!refs.includes(x)) refs.push(x)});
+  if(refs.length){ const shown=refs.slice(0,8); lines.push(S.rd+': '+shown.join(L==='ar'?'؛ ':'; ')+(refs.length>shown.length?' ('+S.more(refs.length-shown.length)+')':'')) }
+  return lines.join('\n');
+}
+function shareBlock(){
+  const ls=shareLangs();
+  const lab=ls.length>1?`<span>${esc(SHARE.en.btn)}</span><span class="sbsep" aria-hidden="true">·</span><span lang="ar" dir="rtl">${esc(SHARE.ar.btn)}</span>`
+    :`<span${ls[0]==='ar'?' lang="ar" dir="rtl"':''}>${esc(SHARE[ls[0]].btn)}</span>`;
+  return `<div class="sharewrap"${ls.length===1&&ls[0]==='ar'?' dir="rtl"':''}><button type="button" class="sharebtn" id="shareDay">${SHARE_ICON}${lab}</button></div>`;
+}
+function shareToast(msg){
+  let t=$('#shareToast'); if(!t){ t=document.createElement('div'); t.id='shareToast'; t.setAttribute('role','status'); t.setAttribute('aria-live','polite'); document.body.appendChild(t) }
+  t.textContent=msg; t.classList.add('show'); clearTimeout(shareToast.t); shareToast.t=setTimeout(()=>t.classList.remove('show'),2200);
+}
+function shareCopy(s){
+  if(navigator.clipboard&&navigator.clipboard.writeText) return navigator.clipboard.writeText(s).catch(()=>shareCopyOld(s));
+  return shareCopyOld(s);
+}
+function shareCopyOld(s){
+  return new Promise((res,rej)=>{ const ta=document.createElement('textarea'); ta.value=s; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta); ta.select(); let ok=false; try{ok=document.execCommand('copy')}catch(e){} ta.remove(); ok?res():rej(new Error('copy')) });
+}
+async function doShare(){
+  const iso=cur, d=(shareDay&&shareDay.date===iso)?shareDay:null; if(!d) return;
+  const ls=shareLangs(), url=shareUrl(iso), text=ls.map(L=>shareText(d,L)).join('\n\n');
+  const title=ls.map(L=>SHARE[L].app+' – '+(L==='en'?d.head_en:d.head_ar)).join(' · ');
+  if(navigator.share){
+    try{ await navigator.share({title,text,url}); return }
+    catch(e){ if(e&&e.name==='AbortError') return }
+  }
+  try{ await shareCopy(text+'\n'+url); shareToast(ls.map(L=>SHARE[L].copied).join(' · ')) }
+  catch(e){ shareToast(ls.map(L=>SHARE[L].fail).join(' · ')) }
+}
+function mountShare(m,d){
+  shareDay=d; m.insertAdjacentHTML('beforeend',shareBlock());
+  const b=m.querySelector('#shareDay'); if(b) b.addEventListener('click',doShare);
+}
+function shareQueryDate(){ try{ const q=new URLSearchParams(location.search).get('d'); return valid(q)?q:'' }catch(e){ return '' } }
+
 /* ---------- wiring ---------- */
 function init(){
   TTS.init(); applySettings();
@@ -900,7 +953,7 @@ function init(){
     if(!h) showMonth(cur.slice(0,7),{noHash:true}) });
   $('#foot').innerHTML='<p class="copy" dir="ltr">Copyright © 2026 ZB</p><p>'+mix('Sources: دليل الكرسي الأنطاكي 2026 (Antiochian Typikon 2026, Patriarchate of Antioch) · official Arabic service texts of the Antiochian Orthodox Christian Archdiocese of North America where published · prayers: antiochian.org (English) and the Antiochian Arabic prayer book texts (صلاة النهوض من النوم، صلاة النوم الصغرى) · day icons from Wikimedia Commons (public domain / free licences, credited under each icon). Works offline. No tracking.')+'</p>';
   // On launch the app opens on the current month; deep links (#YYYY-MM-DD, #YYYY-MM, #prayers, #bible, #bible-ar) still work.
-  const h=location.hash.slice(1); cur=todayInRange(); updateNav();
+  let h=location.hash.slice(1); if(!valid(h)&&!h){ const q=shareQueryDate(); if(q) h=q } cur=todayInRange(); updateNav();
   if(valid(h)) show(h); else { showMonth(vmonth(h)||cur.slice(0,7)); if(h==='prayers') openPrayers(false); else if(BIBLE_HASH[h]) openBible(BIBLE_HASH[h],false) }
   loadIndex().catch(()=>{});
   if('serviceWorker' in navigator){
