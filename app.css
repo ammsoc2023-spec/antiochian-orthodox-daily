@@ -295,3 +295,6 @@ body:not(.mv):not(.pv):not(.bv) .datenav .arrow{min-width:44px;padding:0 10px 4p
 .sharetoprow{display:flex;justify-content:flex-end;margin:-6px 0 2px}
 .sharebtn.sharetop{min-height:36px;padding:5px 13px;gap:.4em;font-size:.82rem;box-shadow:none}
 .sharebtn.sharetop svg{width:16px;height:16px}
+
+.text.com{white-space:pre-line}
+.reading details[data-sec="commentary"]{margin-top:.55rem}

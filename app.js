@@ -4,8 +4,8 @@
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const LS={get(k,d){try{const v=localStorage.getItem('aod.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
           set(k,v){try{localStorage.setItem('aod.'+k,JSON.stringify(v))}catch(e){}}};
-const FIRST='2026-01-01', LAST='2026-12-31';
-const MONTHS=[];for(let m=1;m<=12;m++)MONTHS.push('2026-'+String(m).padStart(2,'0'));
+const FIRST='2026-01-01', LAST='2027-01-31';
+const MONTHS=[];for(let m=1;m<=12;m++)MONTHS.push('2026-'+String(m).padStart(2,'0'));for(let m=1;m<=1;m++)MONTHS.push('2027-'+String(m).padStart(2,'0'));
 const MON_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MON_AR=['كانون الثاني','شباط','آذار','نيسان','أيّار','حزيران','تمّوز','آب','أيلول','تشرين الأوّل','تشرين الثاني','كانون الأوّل'];
 const WD_EN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], WD_AR=['إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت','أحد'];
@@ -16,7 +16,7 @@ const T={
      close:'Close',goto:'Go to date',settings:'Settings',font:'Text size',theme:'Appearance',sections:'Sections',openall:'Open all',closeall:'Close all',
      results:n=>n+' day(s) found',nores:'No saints found.',type2:'Type at least 2 letters.',
      legend:'Red = Sunday or great feast · ★ = Pascha / Twelve Great Feasts · purple underline = fast day',
-     outside:d=>'Today ('+d+') is outside 2026 – showing the nearest day in this calendar.',
+     outside:d=>'Today ('+d+') is outside 2026–2027 – showing the nearest day in this calendar.',
      notyet:'This day has not been added to the calendar yet.',
      offline:'Offline ready: the whole calendar is stored on this device.',offlineNo:'Offline storage not available in this browser.',
      listen:'Read aloud',scopeAll:'Whole day',scopeSaints:'Saints only',scopeRead:'Readings only',scopeCom:'Commentary only',
@@ -27,7 +27,7 @@ const T={
      close:'إغلاق',goto:'انتقل إلى تاريخ',settings:'الإعدادات',font:'حجم الخطّ',theme:'المظهر',sections:'الأقسام',openall:'افتح الكلّ',closeall:'أغلق الكلّ',
      results:n=>'عدد الأيّام: '+n,nores:'لم يُعثر على قدّيسين.',type2:'اكتب حرفين على الأقلّ.',
      legend:'الأحمر = الأحد أو عيد كبير · ★ = الفصح والأعياد الاثنا عشر · خطّ بنفسجيّ = يوم صوم',
-     outside:d=>'تاريخ اليوم ('+d+') خارج سنة 2026 – يُعرَض أقرب يوم في هذا التقويم.',
+     outside:d=>'تاريخ اليوم ('+d+') خارج 2026–2027 – يُعرَض أقرب يوم في هذا التقويم.',
      notyet:'لم يُضَف هذا اليوم إلى التقويم بعد.',
      offline:'جاهز للعمل دون اتّصال: التقويم كلّه محفوظ على هذا الجهاز.',offlineNo:'الحفظ دون اتّصال غير متاح في هذا المتصفّح.',
      listen:'القراءة بصوت عالٍ',scopeAll:'اليوم كلّه',scopeSaints:'القدّيسون فقط',scopeRead:'القراءات فقط',scopeCom:'الشرح فقط',
@@ -50,18 +50,19 @@ function sydneyToday(){
 function clamp(d){return d<FIRST?FIRST:d>LAST?LAST:d}
 function addDays(iso,n){const t=new Date(iso+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)}
 function todayInRange(){const t=sydneyToday();notice=(t<FIRST||t>LAST)?ui().outside(t):'';return clamp(t)}
-const valid=d=>/^2026-\d\d-\d\d$/.test(d)&&d>=FIRST&&d<=LAST&&!isNaN(new Date(d+'T00:00:00Z'));
+const valid=d=>/^202[67]-\d\d-\d\d$/.test(d)&&d>=FIRST&&d<=LAST&&!isNaN(new Date(d+'T00:00:00Z'));
 
 /* ---------- data ---------- */
-function loadMonth(m){
-  if(!months[m]) months[m]=fetch('data/2026-'+String(m).padStart(2,'0')+'.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
-    .then(j=>{const map={};j.days.forEach(d=>map[d.date]=d);j.map=map;return j}).catch(e=>{delete months[m];throw e});
-  return months[m];
+function loadMonth(ym){
+  if(typeof ym==='number') ym='2026-'+String(ym).padStart(2,'0');
+  if(!months[ym]) months[ym]=fetch('data/'+ym+'.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+    .then(j=>{const map={};j.days.forEach(d=>map[d.date]=d);j.map=map;return j}).catch(e=>{delete months[ym];throw e});
+  return months[ym];
 }
 function loadPrayers(){ if(!prayersP) prayersP=fetch('data/prayers.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{prayersP=null;throw e}); return prayersP }
 function loadIcons(){ if(!iconsP) iconsP=fetch('data/icons.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).catch(e=>{iconsP=null;throw e}); return iconsP }
 function loadIndex(){ if(!index) index=fetch('data/index.json').then(r=>r.json()); return index }
-async function getDay(iso){const j=await loadMonth(+iso.slice(5,7));return {day:j.map[iso],month:j}}
+async function getDay(iso){const j=await loadMonth(iso.slice(0,7));return {day:j.map[iso],month:j}}
 
 /* ---------- settings ---------- */
 const FS=[14,15,16,17,18,19,20,22,24,26,28];
@@ -100,14 +101,22 @@ function section(L,d){
   h+='</ul>';
   let rb='';
   if(!d.readings.length) rb+=`<p class="note">${esc(u.noread)}</p>`;
+  const hasPerReadCom=d.readings.some(r=>E?r.com_en:r.com_ar);
   d.readings.forEach((r,i)=>{
     rb+=`<div class="reading"><h3${k('r'+i+'h')}>${tx(E?r.h_en:r.h_ar)}</h3>`;
-    if(r.official){ rb+=`<p class="text"${k('r'+i+'t')}>${esc(E?r.en:r.ar)}</p><p class="src"${k('r'+i+'s')}>${tx(E?r.src_en:r.src_ar)}</p>` }
+    const rtxt=E?r.en:r.ar;
+    if(r.official||rtxt){ rb+=`<p class="text"${k('r'+i+'t')}>${esc(rtxt)}</p>`+((E?r.src_en:r.src_ar)?`<p class="src"${k('r'+i+'s')}>${tx(E?r.src_en:r.src_ar)}</p>`:'') }
     else rb+=`<p class="note"${k('r'+i+'s')}>${esc(E?r.note_en:r.note_ar)}</p>`;
+    const rcom=E?r.com_en:r.com_ar, rtake=E?r.take_en:r.take_ar;
+    if(rcom){
+      rb+=det('commentary',u.commentary,`<p class="text com"${k('r'+i+'c')}>${tx(rcom)}</p>`+(rtake?`<h4 class="takeh">${esc(E?'What this means for me today':'ماذا يعني هذا لي اليوم')}</h4><p class="text take"${k('r'+i+'y')}><strong>${esc(rtake)}</strong></p>`:''));
+    }
     rb+='</div>';
   });
   h+=det('readings',u.readings+(d.readings.length?` <span class="small">(${d.readings.length})</span>`:''),rb);
-  h+=det('commentary',u.commentary,`<p class="text"${k('com')}>${tx(E?d.com_en:d.com_ar)}</p>`+((E?d.take_en:d.take_ar)?`<h4 class="takeh">${esc((E?'What this means for me today':'ماذا يعني هذا لي اليوم'))}</h4><p class="text take"${k('take')}><strong>${esc(E?d.take_en:d.take_ar)}</strong></p>`:''));
+  if(!hasPerReadCom&&(E?d.com_en:d.com_ar)){
+    h+=det('commentary',u.commentary,`<p class="text"${k('com')}>${tx(E?d.com_en:d.com_ar)}</p>`+((E?d.take_en:d.take_ar)?`<h4 class="takeh">${esc((E?'What this means for me today':'ماذا يعني هذا لي اليوم'))}</h4><p class="text take"${k('take')}><strong>${esc(E?d.take_en:d.take_ar)}</strong></p>`:''));
+  }
   if(d.notes.length) h+=det('notes',u.notes,`<ol class="notes">${d.notes.map((n,j)=>`<li${k('n'+j)}>${tx(E?n.en:n.ar)}</li>`).join('')}</ol>`);
   if(d.saints.length){
     let sb='';
@@ -154,10 +163,10 @@ async function show(iso,opts){
   m.querySelectorAll('.speak').forEach(b=>b.addEventListener('click',()=>TTS.fromDay()));
   TTS.refreshDay();
   if(!opts||!opts.keepScroll) window.scrollTo(0,0);
-  const mo=+iso.slice(5,7); [mo-1,mo+1].filter(x=>x>=1&&x<=12).forEach(x=>loadMonth(x).catch(()=>{}));
+  const mi=MONTHS.indexOf(iso.slice(0,7)); [mi-1,mi+1].filter(x=>x>=0&&x<MONTHS.length).forEach(x=>loadMonth(MONTHS[x]).catch(()=>{}));
 }
 function navText(iso,L){const d=new Date(iso+'T00:00:00Z'),M=d.getUTCMonth(),D=d.getUTCDate(),wd=(d.getUTCDay()+6)%7;
-  return L==='ar'?`${WDL_AR[wd]}، ${D} ${MON_AR[M]} 2026`:`${WD_EN[wd]}, ${D} ${MON_EN[M]} 2026`}
+  const Y=d.getUTCFullYear(); return L==='ar'?`${WDL_AR[wd]}، ${D} ${MON_AR[M]} ${Y}`:`${WD_EN[wd]}, ${D} ${MON_EN[M]} ${Y}`}
 function updateNav(){
   const A=lang==='ar';
   $('#navDate').textContent=navText(cur,A?'ar':'en'); $('#navOld').textContent=navText(cur,A?'en':'ar');
@@ -400,7 +409,7 @@ async function doSearch(){
   if(!res.length){out.innerHTML=`<div class="cnt">${u.nores}</div>`;return}
   out.innerHTML=`<div class="cnt">${u.results(res.length)}</div>`+res.slice(0,300).map(([e,hits])=>{
     const d=new Date(e.d+'T00:00:00Z'), lab=A?`${d.getUTCDate()} ${MON_AR[d.getUTCMonth()]}`:`${d.getUTCDate()} ${MON_EN[d.getUTCMonth()]}`;
-    return `<button type="button" class="res" data-d="${e.d}"><div class="d">${lab} 2026${e.g?' ★':''}</div>`+
+    return `<button type="button" class="res" data-d="${e.d}"><div class="d">${lab} ${e.d.slice(0,4)}${e.g?' ★':''}</div>`+
       hits.map(n=>{const c=n[2]===1?'redb':n[2]===2?'blue':'';return A?`<div class="${c}" lang="ar">${esc(n[1])} <span class="small" dir="ltr">· ${esc(n[0])}</span></div>`
         :`<div class="${c}">${esc(n[0])} <span class="small" dir="rtl" lang="ar">· ${esc(n[1])}</span></div>`}).join('')+'</button>';
   }).join('');
@@ -661,15 +670,17 @@ const TTS=(function(){
       d.saints.forEach((s,i)=>{ add('s'+i+'n',(E?s.name_en:s.name_ar)+'.');
         s.parts.forEach((p,j)=>add('s'+i+'p'+j,((E?p.lab_en:p.lab_ar)?(E?p.lab_en+'. ':p.lab_ar+': '):'')+(E?p.en:p.ar)))})};
     const head=()=>{ add('hd',(E?d.head_en:d.head_ar)+'.'); if(d.star) add('star',E?d.star_en:d.star_ar); if(E?d.week_en:d.week_ar) add('week',E?d.week_en:d.week_ar) };
-    const rd=(withText)=>d.readings.forEach((r,i)=>{ add('r'+i+'h',heading(E?r.h_en:r.h_ar,E)); if(withText&&r.official) add('r'+i+'t',E?r.en:r.ar); else if(withText) add('r'+i+'s',E?r.note_en:r.note_ar) });
-    const com=()=>{ add('com',u.commentary+(E?'. ':': ')+(E?d.com_en:d.com_ar)); if(E?d.take_en:d.take_ar) add('take',(E?'What this means for me today':'ماذا يعني هذا لي اليوم')+(E?'. ':': ')+(E?d.take_en:d.take_ar)) };
+    const hasPRC=d.readings.some(r=>E?r.com_en:r.com_ar);
+    const rcom=(r,i)=>{ const rc=E?r.com_en:r.com_ar, rt=E?r.take_en:r.take_ar; if(rc) add('r'+i+'c',u.commentary+(E?'. ':': ')+rc); if(rt) add('r'+i+'y',(E?'What this means for me today':'ماذا يعني هذا لي اليوم')+(E?'. ':': ')+rt) };
+    const rd=(withText,withCom)=>d.readings.forEach((r,i)=>{ add('r'+i+'h',heading(E?r.h_en:r.h_ar,E)); const t=E?r.en:r.ar; if(withText&&(r.official||t)) add('r'+i+'t',t); else if(withText) add('r'+i+'s',E?r.note_en:r.note_ar); if(withCom) rcom(r,i) });
+    const com=()=>{ if(hasPRC){ d.readings.forEach((r,i)=>{ add('r'+i+'h',heading(E?r.h_en:r.h_ar,E)); rcom(r,i) }); return } add('com',u.commentary+(E?'. ':': ')+(E?d.com_en:d.com_ar)); if(E?d.take_en:d.take_ar) add('take',(E?'What this means for me today':'ماذا يعني هذا لي اليوم')+(E?'. ':': ')+(E?d.take_en:d.take_ar)) };
     if(sc==='all'){
-      head(); saints(); rd(true); com();
+      head(); saints(); rd(true,hasPRC); if(!hasPRC) com();
       if(d.notes.length){ add('n0',u.notes+'.'); d.notes.forEach((n,j)=>add('n'+j,E?n.en:n.ar)) }
       lives();
     } else if(sc==='saints'){ head(); saints(); lives() }
-    else if(sc==='readings'){ head(); if(!d.readings.length) add('hd',u.noread); rd(true) }
-    else if(sc==='commentary'){ head(); rd(false); com() }
+    else if(sc==='readings'){ head(); if(!d.readings.length) add('hd',u.noread); rd(true,false) }
+    else if(sc==='commentary'){ head(); if(!hasPRC) rd(false,false); com() }
     return q;
   }
   function buildPrayers(d,sc,L){
@@ -1009,7 +1020,7 @@ function init(){
     if(mm){ const t=view==='day'?cur.slice(0,7):mm; if(bibleOpen||prayersOpen||view!=='month'||mvYM!==t) showMonth(t,{noHash:t===mm}); return }
     if(valid(h)){ if(view!=='day'||prayersOpen||bibleOpen||h!==cur) show(h); return }
     if(!h) showMonth(cur.slice(0,7),{noHash:true}) });
-  $('#foot').innerHTML='<p class="copy" dir="ltr">Copyright © 2026 ZB</p><p>'+mix('Sources: دليل الكرسي الأنطاكي 2026 (Antiochian Typikon 2026, Patriarchate of Antioch) · official Arabic service texts of the Antiochian Orthodox Christian Archdiocese of North America where published · prayers: antiochian.org (English) and the Antiochian Arabic prayer book texts (صلاة النهوض من النوم، صلاة النوم الصغرى) · day icons from Wikimedia Commons (public domain / free licences, credited under each icon). Works offline. No tracking.')+'</p>';
+  $('#foot').innerHTML='<p class="copy" dir="ltr">Copyright © 2026 ZB</p><p>'+mix('Sources: دليل الكرسي الأنطاكي 2026 و2027 (Antiochian Typikon 2026 & 2027, Patriarchate of Antioch) · Bible texts: World English Bible (British Edition, public domain) & Smith–Van Dyck Arabic Bible (1865, public domain), plus official AOCANA Arabic texts where published in 2026 · prayers: antiochian.org (English) and the Antiochian Arabic prayer book texts (صلاة النهوض من النوم، صلاة النوم الصغرى) · day icons from Wikimedia Commons (public domain / free licences, credited under each icon). Works offline. No tracking.')+'</p>';
   // On launch the app opens on the current month; deep links (#YYYY-MM-DD, #YYYY-MM, #prayers, #bible, #bible-ar) still work.
   let h=location.hash.slice(1); if(!valid(h)&&!h){ const q=shareQueryDate(); if(q) h=q } cur=todayInRange(); updateNav();
   if(valid(h)) show(h); else { showMonth(vmonth(h)||cur.slice(0,7)); if(h==='prayers') openPrayers(false); else if(BIBLE_HASH[h]) openBible(BIBLE_HASH[h],false) }
