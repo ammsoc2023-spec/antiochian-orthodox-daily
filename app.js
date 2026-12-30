@@ -4,8 +4,8 @@
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const LS={get(k,d){try{const v=localStorage.getItem('aod.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
           set(k,v){try{localStorage.setItem('aod.'+k,JSON.stringify(v))}catch(e){}}};
-const FIRST='2026-01-01', LAST='2027-01-31';
-const MONTHS=[];for(let m=1;m<=12;m++)MONTHS.push('2026-'+String(m).padStart(2,'0'));for(let m=1;m<=1;m++)MONTHS.push('2027-'+String(m).padStart(2,'0'));
+const FIRST='2026-01-01', LAST='2027-12-31';
+const MONTHS=[];for(let m=1;m<=12;m++)MONTHS.push('2026-'+String(m).padStart(2,'0'));for(let m=1;m<=12;m++)MONTHS.push('2027-'+String(m).padStart(2,'0'));
 const MON_EN=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MON_AR=['كانون الثاني','شباط','آذار','نيسان','أيّار','حزيران','تمّوز','آب','أيلول','تشرين الأوّل','تشرين الثاني','كانون الأوّل'];
 const WD_EN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], WD_AR=['إثنين','ثلاثاء','أربعاء','خميس','جمعة','سبت','أحد'];
